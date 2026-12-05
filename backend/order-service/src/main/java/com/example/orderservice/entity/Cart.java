@@ -20,10 +20,9 @@ public class Cart {
 
     private LocalDateTime createdAt;
 
-    @Valid
     @OneToMany(mappedBy = "cart", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @JsonManagedReference
-    private List<CartItem> items = new ArrayList<>();
+    private List<@Valid CartItem> items = new ArrayList<>();
 
     public Cart() {
         this.createdAt = LocalDateTime.now();

@@ -29,10 +29,9 @@ public class Order {
     @Column(nullable = false)
     private String status;
 
-    @Valid
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @JsonManagedReference
-    private List<OrderItem> items = new ArrayList<>();
+    private List<@Valid OrderItem> items = new ArrayList<>();
 
     public Order() {
         this.orderDate = LocalDateTime.now();
