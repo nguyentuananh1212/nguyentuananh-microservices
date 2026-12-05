@@ -1,104 +1,133 @@
 package com.example.orderservice.service;
 
+import com.example.orderservice.client.ProductClient;
+import com.example.orderservice.dto.OrderItemRequest;
+import com.example.orderservice.dto.OrderItemResponse;
+import com.example.orderservice.dto.OrderRequest;
+import com.example.orderservice.dto.OrderResponse;
+import com.example.orderservice.dto.OrderStatusRequest;
+import com.example.orderservice.dto.ProductResponse;
 import com.example.orderservice.entity.Order;
 import com.example.orderservice.entity.OrderItem;
+import com.example.orderservice.exception.BadRequestException;
+import com.example.orderservice.exception.ResourceNotFoundException;
 import com.example.orderservice.repository.OrderRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class OrderService {
 
     private final OrderRepository repository;
+    private final ProductClient productClient;
 
-    public OrderService(OrderRepository repository) {
+    public OrderService(OrderRepository repository, ProductClient productClient) {
         this.repository = repository;
+        this.productClient = productClient;
     }
 
-    public List<Order> getAll() {
-        return repository.findAll();
+    public ProductResponse getProduct(Long productId) {
+        return productClient.getById(productId);
     }
 
-    public Optional<Order> getById(Long id) {
-        return repository.findById(id);
+    public List<OrderResponse> getAll() {
+        return repository.findAll().stream()
+            .map(this::toResponse)
+            .toList();
     }
 
-    public List<Order> getByCustomerId(Long customerId) {
-        return repository.findByCustomerId(customerId);
+    public OrderResponse getById(Long id) {
+        Order order = repository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng: " + id));
+        return toResponse(order);
     }
 
-    public Order create(Order order) {
-        if (order.getCustomerId() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "customerId không được để trống");
-        }
-        order.setId(null);
-        if (order.getOrderDate() == null) {
-            order.setOrderDate(LocalDateTime.now());
-        }
-        if (order.getStatus() == null || order.getStatus().isBlank()) {
-            order.setStatus("PENDING");
-        }
-
-        // Tự động tính tổng tiền nếu có danh sách items
-        if (order.getItems() != null && !order.getItems().isEmpty()) {
-            applyItemsAndCalculateTotal(order, order.getItems());
-        } else if (order.getTotalAmount() == null) {
-            order.setTotalAmount(BigDecimal.ZERO);
-        }
-
-        return repository.save(order);
+    public List<OrderResponse> getByCustomerId(Long customerId) {
+        return repository.findByCustomerId(customerId).stream()
+            .map(this::toResponse)
+            .toList();
     }
 
-    public Optional<Order> update(Long id, Order updatedOrder) {
-        return repository.findById(id).map(existing -> {
-            if (updatedOrder.getCustomerId() != null) {
-                existing.setCustomerId(updatedOrder.getCustomerId());
+    @Transactional
+    public OrderResponse createOrder(OrderRequest request) {
+        Order order = new Order();
+        order.setCustomerId(request.customerId() != null ? request.customerId() : 1L);
+        order.setCustomerName(
+            request.customerName() != null && !request.customerName().isBlank()
+                ? request.customerName().trim()
+                : "Khách lẻ"
+        );
+        order.setOrderDate(LocalDateTime.now());
+        order.setStatus("PENDING");
+
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        for (OrderItemRequest itemReq : request.items()) {
+            ProductResponse product = productClient.getById(itemReq.productId());
+            if (product == null || product.price() == null) {
+                throw new BadRequestException("Dữ liệu sản phẩm không hợp lệ: " + itemReq.productId());
             }
-            if (updatedOrder.getCustomerName() != null) {
-                existing.setCustomerName(updatedOrder.getCustomerName());
+            if (product.quantity() != null && product.quantity() < itemReq.quantity()) {
+                throw new BadRequestException(
+                    "Sản phẩm '" + product.name() + "' chỉ còn " + product.quantity() + " trong kho"
+                );
             }
-            if (updatedOrder.getStatus() != null && !updatedOrder.getStatus().isBlank()) {
-                existing.setStatus(updatedOrder.getStatus());
-            }
-            if (updatedOrder.getItems() != null && !updatedOrder.getItems().isEmpty()) {
-                applyItemsAndCalculateTotal(existing, updatedOrder.getItems());
-            } else if (updatedOrder.getTotalAmount() != null) {
-                existing.setTotalAmount(updatedOrder.getTotalAmount());
-            }
-            return repository.save(existing);
-        });
+
+            BigDecimal amount = product.price().multiply(BigDecimal.valueOf(itemReq.quantity()));
+            totalAmount = totalAmount.add(amount);
+
+            OrderItem orderItem = new OrderItem();
+            orderItem.setOrder(order);
+            orderItem.setProductId(product.id());
+            orderItem.setProductName(product.name());
+            orderItem.setQuantity(itemReq.quantity());
+            orderItem.setPrice(product.price());
+            order.getItems().add(orderItem);
+        }
+
+        order.setTotalAmount(totalAmount);
+        return toResponse(repository.save(order));
     }
 
-    private void applyItemsAndCalculateTotal(Order target, List<OrderItem> sourceItems) {
-        List<OrderItem> newItems = List.copyOf(sourceItems);
-        if (target.getItems() != sourceItems) {
-            target.getItems().clear();
+    @Transactional
+    public OrderResponse update(Long id, OrderStatusRequest request) {
+        Order existing = repository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng: " + id));
+        existing.setStatus(request.status().trim());
+        if (request.customerName() != null && !request.customerName().isBlank()) {
+            existing.setCustomerName(request.customerName().trim());
         }
-        BigDecimal total = BigDecimal.ZERO;
-        for (OrderItem item : newItems) {
-            item.setId(null);
-            item.setOrder(target);
-            if (target.getItems() != sourceItems) {
-                target.getItems().add(item);
-            }
-            if (item.getPrice() != null && item.getQuantity() != null) {
-                total = total.add(item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
-            }
-        }
-        target.setTotalAmount(total);
+        return toResponse(repository.save(existing));
     }
 
-    public boolean delete(Long id) {
-        if (repository.existsById(id)) {
-            repository.deleteById(id);
-            return true;
+    public void delete(Long id) {
+        if (!repository.existsById(id)) {
+            throw new ResourceNotFoundException("Không tìm thấy đơn hàng: " + id);
         }
-        return false;
+        repository.deleteById(id);
+    }
+
+    private OrderResponse toResponse(Order order) {
+        List<OrderItemResponse> itemResponses = order.getItems().stream()
+            .map(i -> new OrderItemResponse(
+                i.getId(),
+                i.getProductId(),
+                i.getProductName(),
+                i.getQuantity(),
+                i.getPrice()
+            ))
+            .toList();
+        return new OrderResponse(
+            order.getId(),
+            order.getCustomerId(),
+            order.getCustomerName(),
+            order.getOrderDate(),
+            order.getStatus(),
+            order.getTotalAmount(),
+            itemResponses
+        );
     }
 }

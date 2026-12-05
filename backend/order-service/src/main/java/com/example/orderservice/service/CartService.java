@@ -1,15 +1,18 @@
 package com.example.orderservice.service;
 
+import com.example.orderservice.dto.CartItemRequest;
+import com.example.orderservice.dto.CartItemResponse;
+import com.example.orderservice.dto.CartRequest;
+import com.example.orderservice.dto.CartResponse;
 import com.example.orderservice.entity.Cart;
 import com.example.orderservice.entity.CartItem;
+import com.example.orderservice.exception.ResourceNotFoundException;
 import com.example.orderservice.repository.CartRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class CartService {
@@ -20,57 +23,71 @@ public class CartService {
         this.repository = repository;
     }
 
-    public List<Cart> getAll() {
-        return repository.findAll();
+    public List<CartResponse> getAll() {
+        return repository.findAll().stream()
+            .map(this::toResponse)
+            .toList();
     }
 
-    public Optional<Cart> getById(Long id) {
-        return repository.findById(id);
+    public CartResponse getById(Long id) {
+        Cart cart = repository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy giỏ hàng: " + id));
+        return toResponse(cart);
     }
 
-    public Optional<Cart> getByCustomerId(Long customerId) {
-        return repository.findByCustomerId(customerId);
+    public CartResponse getByCustomerId(Long customerId) {
+        Cart cart = repository.findByCustomerId(customerId)
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy giỏ hàng của khách: " + customerId));
+        return toResponse(cart);
     }
 
-    public Cart create(Cart cart) {
-        if (cart.getCustomerId() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "customerId không được để trống");
-        }
-        cart.setId(null);
-        if (cart.getCreatedAt() == null) {
-            cart.setCreatedAt(LocalDateTime.now());
-        }
-        if (cart.getItems() != null) {
-            for (CartItem item : cart.getItems()) {
-                item.setId(null);
-                item.setCart(cart);
+    @Transactional
+    public CartResponse create(CartRequest request) {
+        Cart cart = new Cart();
+        cart.setCustomerId(request.customerId());
+        cart.setCreatedAt(LocalDateTime.now());
+        if (request.items() != null) {
+            for (CartItemRequest itemReq : request.items()) {
+                cart.getItems().add(toEntityItem(cart, itemReq));
             }
         }
-        return repository.save(cart);
+        return toResponse(repository.save(cart));
     }
 
-    public Optional<Cart> update(Long id, Cart updatedCart) {
-        return repository.findById(id).map(existing -> {
-            if (updatedCart.getCustomerId() != null) {
-                existing.setCustomerId(updatedCart.getCustomerId());
+    @Transactional
+    public CartResponse update(Long id, CartRequest request) {
+        Cart existing = repository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy giỏ hàng: " + id));
+        existing.setCustomerId(request.customerId());
+        if (request.items() != null) {
+            existing.getItems().clear();
+            for (CartItemRequest itemReq : request.items()) {
+                existing.getItems().add(toEntityItem(existing, itemReq));
             }
-            if (updatedCart.getItems() != null && !updatedCart.getItems().isEmpty()) {
-                existing.getItems().clear();
-                for (CartItem item : updatedCart.getItems()) {
-                    item.setId(null);
-                    item.setCart(existing);
-                    existing.getItems().add(item);
-                }
-            }
-            return repository.save(existing);
-        });
-    }
-
-    public boolean delete(Long id) {
-        if (repository.existsById(id)) {
-            repository.deleteById(id);
-            return true;
         }
-        return false;
+        return toResponse(repository.save(existing));
+    }
+
+    public void delete(Long id) {
+        if (!repository.existsById(id)) {
+            throw new ResourceNotFoundException("Không tìm thấy giỏ hàng: " + id);
+        }
+        repository.deleteById(id);
+    }
+
+    private CartItem toEntityItem(Cart cart, CartItemRequest req) {
+        CartItem item = new CartItem();
+        item.setCart(cart);
+        item.setProductId(req.productId());
+        item.setQuantity(req.quantity());
+        item.setPrice(req.price());
+        return item;
+    }
+
+    private CartResponse toResponse(Cart cart) {
+        List<CartItemResponse> itemResponses = cart.getItems().stream()
+            .map(i -> new CartItemResponse(i.getId(), i.getProductId(), i.getQuantity(), i.getPrice()))
+            .toList();
+        return new CartResponse(cart.getId(), cart.getCustomerId(), cart.getCreatedAt(), itemResponses);
     }
 }
