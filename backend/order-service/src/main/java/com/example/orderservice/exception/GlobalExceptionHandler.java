@@ -1,5 +1,6 @@
 package com.example.orderservice.exception;
 
+import org.springframework.amqp.AmqpException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -62,5 +63,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity
             .status(HttpStatus.BAD_GATEWAY)
             .body(Map.of("message", "Service phụ thuộc trả về lỗi: " + ex.getStatusCode()));
+    }
+
+    @ExceptionHandler(AmqpException.class)
+    public ResponseEntity<Map<String, Object>> handleRabbitError(AmqpException ex) {
+        return ResponseEntity
+            .status(HttpStatus.SERVICE_UNAVAILABLE)
+            .body(Map.of("message", "Không thể kết nối đến RabbitMQ Message Broker"));
     }
 }

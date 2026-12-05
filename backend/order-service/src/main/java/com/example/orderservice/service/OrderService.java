@@ -1,6 +1,8 @@
 package com.example.orderservice.service;
 
 import com.example.orderservice.client.ProductClient;
+import com.example.orderservice.dto.OrderInventoryMessage;
+import com.example.orderservice.dto.OrderItemQuantityMessage;
 import com.example.orderservice.dto.OrderItemRequest;
 import com.example.orderservice.dto.OrderItemResponse;
 import com.example.orderservice.dto.OrderRequest;
@@ -11,6 +13,7 @@ import com.example.orderservice.entity.Order;
 import com.example.orderservice.entity.OrderItem;
 import com.example.orderservice.exception.BadRequestException;
 import com.example.orderservice.exception.ResourceNotFoundException;
+import com.example.orderservice.messaging.OrderInventoryProducer;
 import com.example.orderservice.repository.OrderRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,10 +27,15 @@ public class OrderService {
 
     private final OrderRepository repository;
     private final ProductClient productClient;
+    private final OrderInventoryProducer orderInventoryProducer;
 
-    public OrderService(OrderRepository repository, ProductClient productClient) {
+    public OrderService(
+            OrderRepository repository,
+            ProductClient productClient,
+            OrderInventoryProducer orderInventoryProducer) {
         this.repository = repository;
         this.productClient = productClient;
+        this.orderInventoryProducer = orderInventoryProducer;
     }
 
     public ProductResponse getProduct(Long productId) {
@@ -89,7 +97,14 @@ public class OrderService {
         }
 
         order.setTotalAmount(totalAmount);
-        return toResponse(repository.save(order));
+        Order savedOrder = repository.save(order);
+
+        List<OrderItemQuantityMessage> inventoryItems = savedOrder.getItems().stream()
+            .map(i -> new OrderItemQuantityMessage(i.getProductId(), i.getQuantity()))
+            .toList();
+        orderInventoryProducer.sendOrderCreated(new OrderInventoryMessage(savedOrder.getId(), inventoryItems));
+
+        return toResponse(savedOrder);
     }
 
     @Transactional
