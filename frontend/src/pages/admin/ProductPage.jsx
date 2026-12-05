@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { brandService } from "../../services/brandService";
 import { categoryService } from "../../services/categoryService";
+import { productImageService } from "../../services/productImageService";
 import { productService } from "../../services/productService";
 import { extractErrorMessage, formatPrice } from "../../utils/format";
 
@@ -20,6 +21,9 @@ export default function ProductPage() {
   const [brands, setBrands] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [productImages, setProductImages] = useState([]);
+  const [newImageUrl, setNewImageUrl] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -98,9 +102,52 @@ export default function ProductPage() {
       await productService.remove(id);
       setSuccess("Xóa sản phẩm thành công.");
       if (editingId === id) resetForm();
+      if (selectedProduct?.id === id) {
+        setSelectedProduct(null);
+        setProductImages([]);
+      }
       await loadAll();
     } catch (err) {
       setError(extractErrorMessage(err, "Không thể xóa sản phẩm"));
+    }
+  }
+
+  async function openImages(p) {
+    setSelectedProduct(p);
+    setError("");
+    try {
+      setProductImages(await productImageService.getByProductId(p.id));
+    } catch (err) {
+      setError(extractErrorMessage(err, "Không thể tải danh sách hình ảnh"));
+    }
+  }
+
+  async function handleAddImage(e) {
+    e.preventDefault();
+    if (!selectedProduct) return;
+    setError("");
+    setSuccess("");
+    try {
+      await productImageService.create({ imageUrl: newImageUrl, productId: selectedProduct.id });
+      setNewImageUrl("");
+      setSuccess("Đã thêm hình ảnh sản phẩm.");
+      setProductImages(await productImageService.getByProductId(selectedProduct.id));
+      await loadAll();
+    } catch (err) {
+      setError(extractErrorMessage(err, "Lỗi thêm hình ảnh"));
+    }
+  }
+
+  async function handleDeleteImage(imageId) {
+    setError("");
+    setSuccess("");
+    try {
+      await productImageService.remove(imageId);
+      setSuccess("Đã xóa hình ảnh.");
+      setProductImages(await productImageService.getByProductId(selectedProduct.id));
+      await loadAll();
+    } catch (err) {
+      setError(extractErrorMessage(err, "Không thể xóa hình ảnh"));
     }
   }
 
@@ -231,6 +278,13 @@ export default function ProductPage() {
                   <button
                     type="button"
                     className="btn btn-outline btn-sm"
+                    onClick={() => openImages(p)}
+                  >
+                    Ảnh
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
                     onClick={() => handleEdit(p)}
                   >
                     Sửa
@@ -248,6 +302,49 @@ export default function ProductPage() {
           </tbody>
         </table>
       </div>
+
+      {selectedProduct && (
+        <div className="card">
+          <div className="section-head">
+            <h3>Hình ảnh của sản phẩm: {selectedProduct.name}</h3>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => setSelectedProduct(null)}
+            >
+              Đóng
+            </button>
+          </div>
+          <form onSubmit={handleAddImage} className="filter-bar" style={{ margin: "12px 0" }}>
+            <input
+              type="text"
+              value={newImageUrl}
+              onChange={(e) => setNewImageUrl(e.target.value)}
+              placeholder="Nhập URL hình ảnh mới..."
+              className="form-input"
+              style={{ flex: 1 }}
+            />
+            <button type="submit" className="btn btn-primary">
+              Thêm ảnh
+            </button>
+          </form>
+          <div className="thumb-strip">
+            {productImages.map((img) => (
+              <div key={img.id} className="admin-img-item">
+                <img src={img.imageUrl} alt={selectedProduct.name} className="thumb-mini" />
+                <button
+                  type="button"
+                  className="btn-delete-sm"
+                  onClick={() => handleDeleteImage(img.id)}
+                >
+                  Xóa
+                </button>
+              </div>
+            ))}
+            {productImages.length === 0 && <p className="muted-text">Chưa có hình ảnh.</p>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

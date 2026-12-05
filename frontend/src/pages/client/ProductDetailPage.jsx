@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
+import { productImageService } from "../../services/productImageService";
 import { productService } from "../../services/productService";
 import { extractErrorMessage, formatPrice } from "../../utils/format";
 
@@ -9,15 +10,23 @@ const FALLBACK_IMG = "https://placehold.co/500x380/e2e8f0/1e293b?text=Product";
 export default function ProductDetailPage() {
   const { id } = useParams();
   const [product, setProduct] = useState(null);
+  const [images, setImages] = useState([]);
+  const [activeImg, setActiveImg] = useState("");
   const [qty, setQty] = useState(1);
   const [error, setError] = useState("");
   const [addedMsg, setAddedMsg] = useState("");
   const { addItem } = useCart();
 
   useEffect(() => {
-    productService
-      .getById(id)
-      .then(setProduct)
+    Promise.all([
+      productService.getById(id),
+      productImageService.getByProductId(id).catch(() => []),
+    ])
+      .then(([prodData, imgData]) => {
+        setProduct(prodData);
+        setImages(imgData);
+        setActiveImg(imgData[0]?.imageUrl || prodData.imageUrl || FALLBACK_IMG);
+      })
       .catch((err) => setError(extractErrorMessage(err, "Không tìm thấy sản phẩm")));
   }, [id]);
 
@@ -48,11 +57,26 @@ export default function ProductDetailPage() {
       </Link>
 
       <div className="detail-card">
-        <img
-          src={product.imageUrl || FALLBACK_IMG}
-          alt={product.name}
-          className="detail-img"
-        />
+        <div>
+          <img
+            src={activeImg || product.imageUrl || FALLBACK_IMG}
+            alt={product.name}
+            className="detail-img"
+          />
+          {images.length > 1 && (
+            <div className="thumb-strip">
+              {images.map((img) => (
+                <img
+                  key={img.id}
+                  src={img.imageUrl}
+                  alt={product.name}
+                  className={`thumb-mini ${activeImg === img.imageUrl ? "thumb-active" : ""}`}
+                  onClick={() => setActiveImg(img.imageUrl)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
         <div className="detail-info">
           <div className="product-meta">
             {product.categoryName && <span className="tag">{product.categoryName}</span>}

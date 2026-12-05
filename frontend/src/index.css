@@ -689,6 +689,33 @@ a {
   color: #991b1b;
 }
 
+.thumb-strip {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.thumb-mini {
+  width: 68px;
+  height: 68px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 2px solid var(--border);
+  cursor: pointer;
+}
+
+.thumb-active {
+  border-color: var(--primary);
+}
+
+.admin-img-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
 @media (max-width: 900px) {
   .shop-layout,
   .detail-card,
