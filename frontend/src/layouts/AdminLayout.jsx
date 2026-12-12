@@ -12,7 +12,9 @@ export default function AdminLayout() {
           <NavLink to="/admin/categories">Loại sản phẩm</NavLink>
           <NavLink to="/admin/brands">Thương hiệu</NavLink>
           <NavLink to="/admin/products">Sản phẩm</NavLink>
+          <NavLink to="/admin/customers">Khách hàng</NavLink>
           <NavLink to="/admin/orders">Đơn hàng</NavLink>
+          <NavLink to="/admin/payments">Thanh toán</NavLink>
         </nav>
         <div className="admin-back">
           <Link to="/" className="btn btn-outline btn-block">

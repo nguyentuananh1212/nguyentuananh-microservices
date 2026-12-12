@@ -19,7 +19,18 @@ export default function BrandPage() {
   }
 
   useEffect(() => {
-    loadData();
+    let active = true;
+    brandService
+      .getAll()
+      .then((data) => {
+        if (active) setItems(data);
+      })
+      .catch((err) => {
+        if (active) setError(extractErrorMessage(err, "Không thể tải thương hiệu"));
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   function resetForm() {

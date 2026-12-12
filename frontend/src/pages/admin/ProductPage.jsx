@@ -43,7 +43,20 @@ export default function ProductPage() {
   }
 
   useEffect(() => {
-    loadAll();
+    let active = true;
+    Promise.all([productService.getAll(), categoryService.getAll(), brandService.getAll()])
+      .then(([pData, cData, bData]) => {
+        if (!active) return;
+        setProducts(pData);
+        setCategories(cData);
+        setBrands(bData);
+      })
+      .catch((err) => {
+        if (active) setError(extractErrorMessage(err, "Không thể tải dữ liệu sản phẩm"));
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   function resetForm() {

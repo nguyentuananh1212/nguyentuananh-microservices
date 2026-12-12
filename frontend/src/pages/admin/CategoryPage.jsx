@@ -19,7 +19,18 @@ export default function CategoryPage() {
   }
 
   useEffect(() => {
-    loadData();
+    let active = true;
+    categoryService
+      .getAll()
+      .then((data) => {
+        if (active) setItems(data);
+      })
+      .catch((err) => {
+        if (active) setError(extractErrorMessage(err, "Không thể tải danh mục"));
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   function resetForm() {

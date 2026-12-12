@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { brandService } from "../../services/brandService";
 import { categoryService } from "../../services/categoryService";
+import { customerService } from "../../services/customerService";
 import { orderService } from "../../services/orderService";
+import { paymentService } from "../../services/paymentService";
 import { productService } from "../../services/productService";
 import { extractErrorMessage, formatPrice } from "../../utils/format";
 
@@ -11,7 +13,9 @@ export default function DashboardPage() {
     categories: 0,
     brands: 0,
     products: 0,
+    customers: 0,
     orders: 0,
+    payments: 0,
     revenue: 0,
   });
   const [recentOrders, setRecentOrders] = useState([]);
@@ -22,18 +26,24 @@ export default function DashboardPage() {
       categoryService.getAll(),
       brandService.getAll(),
       productService.getAll(),
+      customerService.getAll(),
       orderService.getAll(),
+      paymentService.getAll(),
     ])
-      .then(([cats, brands, prods, orders]) => {
-        const revenue = orders.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+      .then(([cats, brands, prods, customers, orders, payments]) => {
+        const revenue = orders
+          .filter((o) => o.status !== "CANCELLED")
+          .reduce((s, o) => s + Number(o.totalAmount || 0), 0);
         setStats({
           categories: cats.length,
           brands: brands.length,
           products: prods.length,
+          customers: customers.length,
           orders: orders.length,
+          payments: payments.filter((p) => p.status === "PAID").length,
           revenue,
         });
-        setRecentOrders(orders.slice(-5).reverse());
+        setRecentOrders(orders.slice(0, 5));
       })
       .catch((err) => setError(extractErrorMessage(err, "Không thể tải thống kê")));
   }, []);
@@ -57,11 +67,19 @@ export default function DashboardPage() {
           <strong>{stats.products}</strong>
         </div>
         <div className="stat-card">
+          <span>Khách hàng</span>
+          <strong>{stats.customers}</strong>
+        </div>
+        <div className="stat-card">
           <span>Đơn hàng</span>
           <strong>{stats.orders}</strong>
         </div>
         <div className="stat-card">
-          <span>Tổng doanh thu</span>
+          <span>GD Đã thanh toán</span>
+          <strong>{stats.payments}</strong>
+        </div>
+        <div className="stat-card">
+          <span>Doanh thu hợp lệ</span>
           <strong>{formatPrice(stats.revenue)}</strong>
         </div>
       </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import ProductCard from "../../components/ProductCard";
-import { useCart } from "../../context/CartContext";
+import { useCart } from "../../context/useCart";
 import { productService } from "../../services/productService";
 import { categoryService } from "../../services/categoryService";
 import { extractErrorMessage } from "../../utils/format";
@@ -27,8 +27,8 @@ export default function HomePage() {
         <div>
           <h1>Hệ thống bán hàng trực tuyến ShopOnline</h1>
           <p>
-            Kết nối đồng bộ giữa <strong>Product Service</strong> (MySQL – 8081) và{" "}
-            <strong>Order Service</strong> (SQL Server – 8082) qua RestClient &amp; ReactJS.
+            Kết nối đồng bộ giữa <strong>Product (8081)</strong>, <strong>Order (8082)</strong>,{" "}
+            <strong>Customer (8083)</strong> và <strong>Payment (8085)</strong> qua RestClient &amp; RabbitMQ.
           </p>
           <div className="hero-actions">
             <Link to="/products" className="btn btn-primary">

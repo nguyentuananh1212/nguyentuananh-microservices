@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useCart } from "../../context/CartContext";
+import { useCart } from "../../context/useCart";
 import { productImageService } from "../../services/productImageService";
 import { productService } from "../../services/productService";
 import { extractErrorMessage, formatPrice } from "../../utils/format";

@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { CartContext } from "./cartContextObject";
 
-const CartContext = createContext(null);
 const STORAGE_KEY = "shoponline_cart";
 
 export function CartProvider({ children }) {
@@ -74,8 +74,4 @@ export function CartProvider({ children }) {
       {children}
     </CartContext.Provider>
   );
-}
-
-export function useCart() {
-  return useContext(CartContext);
 }
