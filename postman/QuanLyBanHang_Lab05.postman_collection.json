@@ -1,0 +1,188 @@
+{
+  "info": {
+    "_postman_id": "a5c9e3d2-2124-1101-4600-lab05collection",
+    "name": "QuanLyBanHang Microservices - Lab 05",
+    "description": "Postman Collection kiem thu day du 4 Microservices (Product 8081, Order 8082, Customer 8083, Payment 8085) - Nguyen Tuan Anh (2124110146)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Product Service (8081)",
+      "item": [
+        {
+          "name": "GET Danh sach san pham",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8081/api/products"
+          }
+        },
+        {
+          "name": "GET Tim kiem & Phan trang san pham",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8081/api/products/search?keyword=iPhone&page=0&size=5"
+          }
+        },
+        {
+          "name": "POST Tao san pham moi",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Tai nghe Sony WH-1000XM5\",\n  \"price\": 7990000,\n  \"quantity\": 15,\n  \"description\": \"Chong on chu dong\",\n  \"categoryId\": 1,\n  \"brandId\": 1\n}"
+            },
+            "url": "http://localhost:8081/api/products"
+          }
+        },
+        {
+          "name": "GET Danh muc (Categories)",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8081/api/categories"
+          }
+        },
+        {
+          "name": "GET Thuong hieu (Brands)",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8081/api/brands"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Customer Service (8083)",
+      "item": [
+        {
+          "name": "GET Danh sach khach hang",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8083/api/customers"
+          }
+        },
+        {
+          "name": "GET Tim kiem & Phan trang khach hang",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8083/api/customers/search?keyword=Tuan&tier=VIP&page=0&size=5"
+          }
+        },
+        {
+          "name": "GET Chi tiet khach hang",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8083/api/customers/1"
+          }
+        },
+        {
+          "name": "POST Tao khach hang moi",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Nguyen Van Minh\",\n  \"email\": \"minh.nguyen.lab05@example.com\",\n  \"phone\": \"0988777666\",\n  \"address\": \"Quan 7, TP. HCM\",\n  \"tier\": \"VIP\"\n}"
+            },
+            "url": "http://localhost:8083/api/customers"
+          }
+        },
+        {
+          "name": "PUT Cap nhat khach hang",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Nguyen Van Minh Updated\",\n  \"email\": \"minh.nguyen.lab05@example.com\",\n  \"phone\": \"0988777666\",\n  \"address\": \"Quan 1, TP. HCM\",\n  \"tier\": \"STANDARD\"\n}"
+            },
+            "url": "http://localhost:8083/api/customers/6"
+          }
+        },
+        {
+          "name": "DELETE Xoa khach hang",
+          "request": {
+            "method": "DELETE",
+            "url": "http://localhost:8083/api/customers/6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Order Service (8082) - RestClient & RabbitMQ",
+      "item": [
+        {
+          "name": "GET Danh sach don hang",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8082/api/orders"
+          }
+        },
+        {
+          "name": "GET Tim kiem & Phan trang don hang",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8082/api/orders/search?status=PENDING&page=0&size=5"
+          }
+        },
+        {
+          "name": "POST Dat hang (RestClient Customer+Product + RabbitMQ tru kho)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": 1,\n  \"customerName\": \"Nguyen Tuan Anh\",\n  \"items\": [\n    {\n      \"productId\": 1,\n      \"quantity\": 1\n    }\n  ]\n}"
+            },
+            "url": "http://localhost:8082/api/orders"
+          }
+        },
+        {
+          "name": "PUT Huy don hang (RabbitMQ hoan ton kho)",
+          "request": {
+            "method": "PUT",
+            "url": "http://localhost:8082/api/orders/1/cancel"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Payment Service (8085) - RestClient & RabbitMQ",
+      "item": [
+        {
+          "name": "GET Danh sach thanh toan",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8085/api/payments"
+          }
+        },
+        {
+          "name": "GET Tim kiem & Phan trang thanh toan",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8085/api/payments/search?status=PAID&page=0&size=5"
+          }
+        },
+        {
+          "name": "POST Thanh toan don hang (RestClient Order + RabbitMQ CONFIRMED)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": 1,\n  \"method\": \"BANK_TRANSFER\",\n  \"note\": \"Thanh toan chuyen khoan qua Postman\"\n}"
+            },
+            "url": "http://localhost:8085/api/payments"
+          }
+        },
+        {
+          "name": "PUT Hoan tien (Refund + RabbitMQ CANCELLED & hoan kho)",
+          "request": {
+            "method": "PUT",
+            "url": "http://localhost:8085/api/payments/1/refund"
+          }
+        }
+      ]
+    }
+  ]
+}
