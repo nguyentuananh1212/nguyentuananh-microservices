@@ -1,5 +1,6 @@
 package com.example.productservice.controller;
 
+import com.example.productservice.dto.PageResponse;
 import com.example.productservice.dto.ProductRequest;
 import com.example.productservice.dto.ProductResponse;
 import com.example.productservice.service.ProductService;
@@ -23,6 +24,16 @@ public class ProductController {
     @GetMapping
     public List<ProductResponse> getAll() {
         return service.getAll();
+    }
+
+    @GetMapping("/search")
+    public PageResponse<ProductResponse> search(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) Long brandId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "8") int size) {
+        return service.search(keyword, categoryId, brandId, page, size);
     }
 
     @GetMapping("/{id}")

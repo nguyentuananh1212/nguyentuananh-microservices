@@ -1,5 +1,6 @@
 package com.example.productservice.service;
 
+import com.example.productservice.dto.PageResponse;
 import com.example.productservice.dto.ProductRequest;
 import com.example.productservice.dto.ProductResponse;
 import com.example.productservice.entity.Brand;
@@ -12,6 +13,11 @@ import com.example.productservice.repository.BrandRepository;
 import com.example.productservice.repository.CategoryRepository;
 import com.example.productservice.repository.ProductImageRepository;
 import com.example.productservice.repository.ProductRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +25,8 @@ import java.util.List;
 
 @Service
 public class ProductService {
+
+    private static final Logger log = LoggerFactory.getLogger(ProductService.class);
 
     private final ProductRepository repository;
     private final CategoryRepository categoryRepository;
@@ -36,12 +44,34 @@ public class ProductService {
         this.productImageRepository = productImageRepository;
     }
 
+    @Transactional(readOnly = true)
     public List<ProductResponse> getAll() {
         return repository.findAll().stream()
             .map(this::toResponse)
             .toList();
     }
 
+    @Transactional(readOnly = true)
+    public PageResponse<ProductResponse> search(String keyword, Long categoryId, Long brandId, int page, int size) {
+        String normalizedKeyword = (keyword != null && !keyword.isBlank()) ? keyword.trim() : null;
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(Math.max(1, size), 50);
+        Page<Product> result = repository.searchProducts(
+            normalizedKeyword,
+            categoryId,
+            brandId,
+            PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.ASC, "id"))
+        );
+        return new PageResponse<>(
+            result.getContent().stream().map(this::toResponse).toList(),
+            result.getNumber(),
+            result.getSize(),
+            result.getTotalElements(),
+            result.getTotalPages()
+        );
+    }
+
+    @Transactional(readOnly = true)
     public ProductResponse getById(Long id) {
         Product product = repository.findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm: " + id));
