@@ -3,6 +3,7 @@ package com.example.orderservice.controller;
 import com.example.orderservice.dto.OrderRequest;
 import com.example.orderservice.dto.OrderResponse;
 import com.example.orderservice.dto.OrderStatusRequest;
+import com.example.orderservice.dto.PageResponse;
 import com.example.orderservice.dto.ProductResponse;
 import com.example.orderservice.service.OrderService;
 import jakarta.validation.Valid;
@@ -25,6 +26,17 @@ public class OrderController {
     @GetMapping
     public List<OrderResponse> getAll() {
         return service.getAll();
+    }
+
+    @GetMapping("/search")
+    public PageResponse<OrderResponse> search(
+        @RequestParam(required = false) String keyword,
+        @RequestParam(required = false) String status,
+        @RequestParam(required = false) Long customerId,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size
+    ) {
+        return service.search(keyword, status, customerId, page, size);
     }
 
     @GetMapping("/{id}")
@@ -50,6 +62,11 @@ public class OrderController {
     @PutMapping("/{id}")
     public OrderResponse update(@PathVariable Long id, @Valid @RequestBody OrderStatusRequest request) {
         return service.update(id, request);
+    }
+
+    @PutMapping("/{id}/cancel")
+    public OrderResponse cancelOrder(@PathVariable Long id) {
+        return service.cancelOrder(id);
     }
 
     @DeleteMapping("/{id}")
