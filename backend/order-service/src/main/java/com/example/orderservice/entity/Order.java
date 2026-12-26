@@ -19,6 +19,7 @@ public class Order {
     @Column(nullable = false)
     private Long customerId;
 
+    @Column(columnDefinition = "NVARCHAR(255)")
     private String customerName;
 
     private LocalDateTime orderDate;

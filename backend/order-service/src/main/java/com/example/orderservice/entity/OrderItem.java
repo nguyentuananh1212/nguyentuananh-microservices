@@ -24,6 +24,7 @@ public class OrderItem {
     @Column(nullable = false)
     private Long productId;
 
+    @Column(columnDefinition = "NVARCHAR(255)")
     private String productName;
 
     @NotNull(message = "Số lượng không được để trống")
