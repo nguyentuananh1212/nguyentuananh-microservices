@@ -91,6 +91,7 @@ public class OrderService {
     @Transactional
     public OrderResponse createOrder(OrderRequest request) {
         Long customerId = request.customerId() != null ? request.customerId() : 1L;
+        // Lấy thông tin khách hàng từ Customer Service
         CustomerSummaryResponse customer = customerClient.getById(customerId);
         if (customer == null || customer.id() == null) {
             throw new ResourceNotFoundException("Không tìm thấy khách hàng: " + customerId);
@@ -108,6 +109,7 @@ public class OrderService {
 
         BigDecimal totalAmount = BigDecimal.ZERO;
         for (OrderItemRequest itemReq : request.items()) {
+            // Lấy thông tin sản phẩm từ Product Service
             ProductResponse product = productClient.getById(itemReq.productId());
             if (product == null || product.price() == null) {
                 throw new BadRequestException("Dữ liệu sản phẩm không hợp lệ: " + itemReq.productId());

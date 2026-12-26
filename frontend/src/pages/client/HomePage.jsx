@@ -26,10 +26,7 @@ export default function HomePage() {
       <section className="hero-banner">
         <div>
           <h1>Hệ thống bán hàng trực tuyến ShopOnline</h1>
-          <p>
-            Kết nối đồng bộ giữa <strong>Product (8081)</strong>, <strong>Order (8082)</strong>,{" "}
-            <strong>Customer (8083)</strong> và <strong>Payment (8085)</strong> qua RestClient &amp; RabbitMQ.
-          </p>
+         
           <div className="hero-actions">
             <Link to="/products" className="btn btn-primary">
               Xem danh sách sản phẩm
